@@ -1,0 +1,9 @@
+# Provider protocol v0.1
+
+Each bounded JSONL request contains exactly id, messages, tools. The serial process accepts one request at a time; each request opens a fresh mock ACP session. Request IDs are caller-owned, tool IDs must be unique within the transcript. Responses contain id and result, or a generic error; errors do not expose input data. The Python async complete(request) entry point performs the same operation.
+
+Messages have role system/user/assistant and string content; assistant tool proposals have role and tool_calls; tool results have role, tool_call_id, and string content. Every historical call must receive exactly one result before the next non-tool message. The transcript ends in user input or resolved tool results. Tool definitions are name, description, parameters (Draft 2020-12 object schema; no references, dialect overrides, regex keywords). Unknown names, duplicate/reused call IDs, non-object or schema-invalid arguments, nonfinite values, extra envelope fields and malformed JSON fail closed. Schema validation is not authorization. The outer harness applies its own policy.
+
+The model response contract is either {"type":"text","text":"..."} or {"type":"tool_calls","tool_calls":[{"id":"unique","name":"registered","arguments":{}}]}. No direct execution, partial tool calls, hidden retries or request rewriting. The mock fixture sends ACP text chunks; the adapter assembles one bounded output and validates it atomically. No token usage is fabricated.
+
+Future live design: fresh ACP sessions with transcript encoding (not exact native role replay); verified no-tools mode and no MCP/hooks/plugin work; authenticated only by the official executable using its supported user-managed flow; no direct provider credentials read by the adapter. A live backend MUST remain unavailable until the gates in ROADMAP are met.
